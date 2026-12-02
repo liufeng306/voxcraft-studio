@@ -1,0 +1,432 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>声绘 · VoxCraft Studio</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <div class="app-shell">
+    <!-- macOS 原生浅色毛玻璃侧边栏 -->
+    <aside class="sidebar">
+      <div class="brand">
+        <img class="brand-icon" src="/icon.png" alt="声绘">
+        <div>
+          <div class="brand-title">声绘</div>
+          <div class="brand-sub">VoxCraft Studio</div>
+        </div>
+      </div>
+
+      <div class="nav-label">创作空间</div>
+      <nav class="nav">
+        <button class="nav-item active" data-tab="script">
+          <span class="nav-badge blue">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h10M4 18h7"/><circle cx="18" cy="15.5" r="2.8"/><path d="M20.8 15.5V9.5l-2.8 1"/></svg>
+          </span>
+          <span>台词配音台</span>
+        </button>
+        <button class="nav-item" data-tab="lab">
+          <span class="nav-badge red">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="2.5" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7"/></svg>
+          </span>
+          <span>录音与改造</span>
+        </button>
+        <button class="nav-item" data-tab="voices">
+          <span class="nav-badge amber">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="8" r="3.5"/><path d="M3 19.5c0-3.2 2.7-5.5 6-5.5s6 2.3 6 5.5"/><path d="M16.5 7.5a3 3 0 0 1 0 5M19 5a6.5 6.5 0 0 1 0 10"/></svg>
+          </span>
+          <span>音色库管理</span>
+        </button>
+        <button class="nav-item" data-tab="outputs">
+          <span class="nav-badge green">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7a2 2 0 0 1 2-2h4.2l2 2H19a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Z"/><path d="M10.5 11.8l4 2.2-4 2.2v-4.4Z" fill="currentColor" stroke="none"/></svg>
+          </span>
+          <span>成品与字幕</span>
+        </button>
+      </nav>
+
+      <!-- 大疆 Mic 2s 连接状态卡 -->
+      <div class="sidebar-card dji-card">
+        <div class="engine-head">
+          <span class="status-dot" id="djiDot"></span>
+          <span class="engine-label" id="djiStatusLabel">大疆 Mic 2s 待连接</span>
+        </div>
+        <div class="dji-sub" id="djiSubText">插上 USB-C 接收器或连蓝牙后点刷新</div>
+        <div class="btn-row" style="margin-top:8px">
+          <button class="btn ghost sm" id="btnSidebarRefreshMic" style="flex:1">
+            <svg class="btn-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
+            刷新
+          </button>
+          <button class="btn ghost sm" id="btnOpenBtSettings" title="打开 macOS 蓝牙设置">
+            <svg class="btn-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6.5 6.5l11 11L12 22V2l5.5 4.5-11 11"/></svg>
+            蓝牙
+          </button>
+        </div>
+      </div>
+
+      <div class="sidebar-footer">
+        <div class="sidebar-card">
+          <div class="engine-head">
+            <span class="status-dot" id="engineDot"></span>
+            <span class="engine-label">本地 Qwen3-TTS 引擎</span>
+          </div>
+          <select id="globalCloneModel" class="engine-select">
+            <option value="clone_8bit">克隆 · 8-bit 快速</option>
+            <option value="clone_bf16">克隆 · bf16 高精度</option>
+          </select>
+          <div class="engine-status" id="modelStatusText">待机（首次生成自动加载）</div>
+          <button class="btn ghost sm full" id="btnUnloadModel">
+            <svg class="btn-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M8 6V4h8v2m-9 0l1 14h8l1-14"/></svg>
+            释放模型内存
+          </button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- 主内容区 -->
+    <main class="main">
+      <div id="toast" class="toast hidden"></div>
+
+      <!-- ==================== 1. 台词配音台 ==================== -->
+      <section class="tab-panel active" id="tab-script">
+        <header class="panel-header">
+          <div class="title-with-icon">
+            <div class="title-icon blue">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M4 6h16M4 12h10M4 18h7"/><circle cx="18" cy="15.5" r="2.8"/><path d="M20.8 15.5V9.5l-2.8 1"/></svg>
+            </div>
+            <div>
+              <h1>台词配音工作台</h1>
+              <p class="sub">多角色分句编排 · 情绪与方言可控 · 一键批量配音与 SRT 字幕成片</p>
+            </div>
+          </div>
+          <div class="header-right">
+            <button class="btn" id="btnOpenImport">
+              <svg class="btn-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12m0 0l-4-4m4 4l4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
+              批量导入
+            </button>
+            <button class="btn primary" id="btnBatchMissing">
+              <svg class="btn-ico" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13l11-6.5-11-6.5Z"/></svg>
+              配未生成句
+            </button>
+            <button class="btn" id="btnBatchAll">
+              <svg class="btn-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
+              全篇重配
+            </button>
+            <button class="btn danger hidden" id="btnBatchCancel">停止任务</button>
+          </div>
+        </header>
+
+        <!-- 项目控制条 -->
+        <div class="project-bar">
+          <div class="header-left">
+            <select id="projectSelect" class="project-select"></select>
+            <input id="projectNameInput" class="project-name-input" placeholder="输入项目名称…">
+            <button class="btn sm" id="btnNewProject">
+              <svg class="btn-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 5v14M5 12h14"/></svg>
+              新建
+            </button>
+            <button class="btn sm" id="btnSaveProject">
+              <svg class="btn-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2Z"/><path d="M17 21v-8H7v8M7 3v5h8"/></svg>
+              保存
+            </button>
+            <button class="btn danger-ghost sm" id="btnDeleteProject">删除</button>
+          </div>
+          <div class="header-right">
+            <span class="pill-stat" id="scriptSummary">共 0 句 · 已配 0 句</span>
+            <select id="exportFormat" class="compact-select">
+              <option value="wav">合并 WAV + SRT字幕</option>
+              <option value="mp3">合并 MP3 + SRT字幕</option>
+            </select>
+            <button class="btn accent sm" id="btnExportMerged">
+              <svg class="btn-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12m0 0l-4-4m4 4l4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
+              合并成片
+            </button>
+          </div>
+        </div>
+
+        <!-- 批量进度条 -->
+        <div id="batchBar" class="batch-bar hidden">
+          <div class="batch-meta">
+            <span id="batchText">准备中…</span>
+            <span id="batchCount" class="mono">0 / 0</span>
+          </div>
+          <div class="progress-track"><div id="batchFill" class="progress-fill"></div></div>
+        </div>
+
+        <!-- 合并结果播放条 -->
+        <div id="mergedResultBar" class="merged-bar hidden">
+          <div class="merged-info-wrap">
+            <div class="merged-title" id="mergedTitle">整轨成片已生成</div>
+            <div class="hint-text" id="mergedInfo"></div>
+          </div>
+          <audio id="mergedAudio" controls></audio>
+          <button class="btn sm" id="btnRevealMerged">
+            <svg class="btn-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7a2 2 0 0 1 2-2h4.2l2 2H19a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Z"/></svg>
+            访达显示
+          </button>
+        </div>
+
+        <div id="scriptLines" class="script-list"></div>
+
+        <div class="add-line-footer">
+          <button class="btn dashed full" id="btnAddLine">
+            <svg class="btn-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 5v14M5 12h14"/></svg>
+            添加一句新台词
+          </button>
+        </div>
+      </section>
+
+      <!-- ==================== 2. 录音与声音改造 ==================== -->
+      <section class="tab-panel" id="tab-lab">
+        <header class="panel-header">
+          <div class="title-with-icon">
+            <div class="title-icon red">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="9" y="2.5" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7"/></svg>
+            </div>
+            <div>
+              <h1>录音与声音改造实验室</h1>
+              <p class="sub">原生支持大疆 Mic 2s / 本机麦克风高保真录音 · 声线风格与音调改造 · 一键存为克隆音色</p>
+            </div>
+          </div>
+        </header>
+
+        <div class="lab-grid">
+          <!-- 左列：采音 + 存音色 -->
+          <div class="lab-col">
+            <div class="card">
+              <div class="card-head">
+                <span class="step-badge">01</span>
+                <div>
+                  <div class="card-title">麦克风录音 / 导入人声</div>
+                  <div class="card-sub">支持大疆 Mic 2s 热插拔自动识别，建议录制 6–15 秒清晰人声</div>
+                </div>
+              </div>
+
+              <div class="rec-controls">
+                <button class="btn rec" id="btnLabRec">
+                  <span class="rec-dot"></span>
+                  <span>开始录音</span>
+                </button>
+                <select id="micDeviceSelect" class="compact-select" style="flex:1;min-width:150px" title="选择麦克风输入设备">
+                  <option value="">检测麦克风中…</option>
+                </select>
+                <button class="btn sm" id="btnRefreshMic" title="热插拔刷新设备（插入大疆 Mic 2s 后点此刷新）">
+                  <svg class="btn-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
+                  刷新
+                </button>
+              </div>
+
+              <div class="rec-controls" style="margin-top:-2px">
+                <label class="btn sm file-btn">
+                  <svg class="btn-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12"/></svg>
+                  上传本地音频
+                  <input type="file" id="labFileInput" accept="audio/*" hidden>
+                </label>
+                <select id="legacySampleSelect" class="compact-select" style="flex:1">
+                  <option value="">从历史样本导入…</option>
+                </select>
+                <button class="btn sm" id="btnOpenMicSettings" title="打开 macOS 隐私与安全性 → 麦克风">
+                  <svg class="btn-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                  权限
+                </button>
+              </div>
+
+              <div class="wave-wrap">
+                <canvas id="recWave" width="540" height="80"></canvas>
+                <div class="rec-meta">
+                  <span id="recStatus">就绪：点击“开始录音”或上传音频</span>
+                  <span id="rawDuration" class="mono">--</span>
+                </div>
+              </div>
+
+              <div class="audio-block">
+                <div class="field-label">原始人声试听</div>
+                <div class="audio-shell">
+                  <audio id="labRawAudio" controls></audio>
+                </div>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-head">
+                <span class="step-badge">03</span>
+                <div>
+                  <div class="card-title">保存为永久克隆音色</div>
+                  <div class="card-sub">入库后可在「台词配音台」随时调用，演绎任意台词</div>
+                </div>
+              </div>
+              <div class="form-row">
+                <label>音色名称</label>
+                <input id="saveVoiceName" placeholder="例如：老五播音腔 / 大疆麦原声">
+              </div>
+              <div class="form-row">
+                <label>参考文案（你录音里说的话，越准确克隆越像）</label>
+                <textarea id="saveVoiceRefText" rows="3" placeholder="输入这段录音对应的文字内容…">老五在这儿呢。今天上午去银行办了点事，回来的路上顺道走了两步，天气还挺好。这段录音，就是想让电脑学学我的嗓音。</textarea>
+              </div>
+              <div class="inline-checks" style="margin:6px 0 14px">
+                <label class="toggle-chip"><input type="checkbox" id="saveVoiceUseFx" checked> 优先使用改造后的声音入库（取消则用原声）</label>
+              </div>
+              <button class="btn primary full" id="btnSaveAsVoice">
+                <svg class="btn-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2Z"/><path d="M17 21v-8H7v8M7 3v5h8"/></svg>
+                存入我的音色库
+              </button>
+            </div>
+          </div>
+
+          <!-- 右列：声音改造引擎 -->
+          <div class="lab-col">
+            <div class="card">
+              <div class="card-head">
+                <span class="step-badge">02</span>
+                <div>
+                  <div class="card-title">声线风格与后期改造</div>
+                  <div class="card-sub">选择专业声线预设，自由精调音调、语速、混响与降噪</div>
+                </div>
+              </div>
+
+              <div class="field-label">声线风格预设</div>
+              <div id="fxPresetGrid" class="preset-grid"></div>
+
+              <div class="sliders">
+                <div class="slider-row">
+                  <div class="slider-head">
+                    <label>音调改造（Pitch）</label>
+                    <span id="valPitch" class="val-pill">0.0 半音</span>
+                  </div>
+                  <input type="range" id="fxPitch" min="-6" max="6" step="0.5" value="0">
+                </div>
+
+                <div class="slider-row">
+                  <div class="slider-head">
+                    <label>语速调整（Speed）</label>
+                    <span id="valSpeed" class="val-pill">1.00x</span>
+                  </div>
+                  <input type="range" id="fxSpeed" min="0.6" max="1.6" step="0.05" value="1">
+                </div>
+
+                <div class="slider-row">
+                  <div class="slider-head">
+                    <label>空间混响（Reverb）</label>
+                    <span id="valReverb" class="val-pill">0%</span>
+                  </div>
+                  <input type="range" id="fxReverb" min="0" max="100" step="5" value="0">
+                </div>
+              </div>
+
+              <div class="inline-checks">
+                <label class="toggle-chip"><input type="checkbox" id="fxDenoise" checked> 智能降噪</label>
+                <label class="toggle-chip"><input type="checkbox" id="fxTrim" checked> 裁剪首尾静音</label>
+                <label class="toggle-chip"><input type="checkbox" id="fxNormalize" checked> 响度均衡</label>
+              </div>
+
+              <div class="btn-row">
+                <button class="btn primary" id="btnApplyFx" style="flex:1">
+                  <svg class="btn-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l1.9 5.8H20l-4.9 3.6 1.9 5.8L12 14.6 7 18.2l1.9-5.8L4 8.8h6.1L12 3Z"/></svg>
+                  应用声音改造
+                </button>
+                <button class="btn" id="btnResetFx">重置参数</button>
+              </div>
+
+              <div class="audio-block" style="margin-top:16px">
+                <div class="field-label">改造后效果试听 <span id="fxDuration" class="mono hint-text"></span></div>
+                <div class="audio-shell accent-shell">
+                  <audio id="labFxAudio" controls></audio>
+                </div>
+              </div>
+
+              <div class="divider"></div>
+
+              <div class="field-label">导出改造音频到成品库</div>
+              <div class="btn-row">
+                <input id="labExportTitle" placeholder="文件名（如：声绘改造）" style="flex:1">
+                <button class="btn sm" id="btnLabExportWav">导出 WAV</button>
+                <button class="btn accent sm" id="btnLabExportMp3">导出 MP3</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== 3. 音色库管理 ==================== -->
+      <section class="tab-panel" id="tab-voices">
+        <header class="panel-header">
+          <div class="title-with-icon">
+            <div class="title-icon amber">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="9" cy="8" r="3.5"/><path d="M3 19.5c0-3.2 2.7-5.5 6-5.5s6 2.3 6 5.5"/><path d="M16.5 7.5a3 3 0 0 1 0 5M19 5a6.5 6.5 0 0 1 0 10"/></svg>
+            </div>
+            <div>
+              <h1>音色库管理</h1>
+              <p class="sub">管理你的专属克隆音色，或随时试听 9 种本地高拟真角色（支持情绪与方言）</p>
+            </div>
+          </div>
+          <div class="header-right">
+            <input id="previewTextInput" class="preview-input" value="你好，欢迎使用声绘工作室，这是一段本地高拟真音色试听。">
+          </div>
+        </header>
+
+        <div id="voicePreviewBar" class="merged-bar hidden">
+          <div class="merged-title" id="voicePreviewLabel">试听中</div>
+          <audio id="voicePreviewAudio" controls></audio>
+        </div>
+
+        <div class="section-heading">我的克隆音色</div>
+        <div id="customVoicesGrid" class="voice-grid"></div>
+
+        <div class="section-heading" style="margin-top:24px">内置高拟真角色 · Qwen3-TTS CustomVoice</div>
+        <div id="builtinVoicesGrid" class="voice-grid"></div>
+      </section>
+
+      <!-- ==================== 4. 成品与字幕库 ==================== -->
+      <section class="tab-panel" id="tab-outputs">
+        <header class="panel-header">
+          <div class="title-with-icon">
+            <div class="title-icon green">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M3 7a2 2 0 0 1 2-2h4.2l2 2H19a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Z"/><path d="M10.5 11.8l4 2.2-4 2.2v-4.4Z" fill="currentColor" stroke="none"/></svg>
+            </div>
+            <div>
+              <h1>成品与字幕库</h1>
+              <p class="sub" id="outputsRootHint">保存位置：~/tts_samples/peiyin_studio/outputs</p>
+            </div>
+          </div>
+          <div class="header-right">
+            <button class="btn" id="btnRefreshOutputs">
+              <svg class="btn-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
+              刷新列表
+            </button>
+            <button class="btn primary" id="btnOpenOutputsFolder">
+              <svg class="btn-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7a2 2 0 0 1 2-2h4.2l2 2H19a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Z"/></svg>
+              在访达打开
+            </button>
+          </div>
+        </header>
+
+        <div id="outputsList" class="outputs-list"></div>
+      </section>
+    </main>
+  </div>
+
+  <!-- 批量导入台词弹窗 -->
+  <div id="importModal" class="modal hidden">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3>批量导入台词 / 剧本</h3>
+        <button class="btn sm" id="btnCloseImport">关闭</button>
+      </div>
+      <p class="sub" style="margin-bottom:10px">
+        每行一句台词。直接写 <code>角色名：台词内容</code>（例如 <code>旁白：夜深了。</code>），系统会自动拆分角色并分配不同音色。
+      </p>
+      <textarea id="importTextarea" rows="10" placeholder="旁白：清晨的第一缕阳光洒在书桌上。&#10;小明：早安！今天的风真舒服。&#10;大叔：别磨蹭了，我们这就出发！"></textarea>
+      <div class="modal-foot">
+        <label class="toggle-chip"><input type="checkbox" id="importReplace"> 替换当前全部台词（取消则追加）</label>
+        <div class="btn-row">
+          <button class="btn" id="btnCancelImport">取消</button>
+          <button class="btn primary" id="btnConfirmImport">导入台词</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="/app.js"></script>
+</body>
+</html>
